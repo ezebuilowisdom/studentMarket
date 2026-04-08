@@ -1,0 +1,88 @@
+import type { Product, Shop } from './types';
+
+export const MOCK_SHOPS: Shop[] = [
+  {
+    id: '1',
+    name: 'The Tech Hub',
+    description: 'Providing students with the best gadgets and accessories.',
+    ownerId: 's1',
+    logo: 'https://images.unsplash.com/photo-1550009158-9ebf69173e03?auto=format&fit=crop&q=80&w=200',
+    category: 'Electronics',
+    rating: 4.8,
+    totalSales: 154,
+  },
+  {
+    id: '2',
+    name: 'Vintage Kicks',
+    description: 'Fresh sneakers at student-friendly prices.',
+    ownerId: 's2',
+    logo: 'https://images.unsplash.com/photo-1620138546344-7b2c0b051ed3?auto=format&fit=crop&q=80&w=200',
+    category: 'Fashion',
+    rating: 4.5,
+    totalSales: 89,
+  },
+  {
+    id: '3',
+    name: 'Study Gear',
+    description: 'Everything you need for your academic journey.',
+    ownerId: 's3',
+    logo: 'https://images.unsplash.com/photo-1544640808-32ca72ac7f67?auto=format&fit=crop&q=80&w=200',
+    category: 'Education',
+    rating: 4.9,
+    totalSales: 210,
+  }
+];
+
+export const MOCK_PRODUCTS: Product[] = [
+  {
+    id: 'p1',
+    name: 'Wireless Student Mouse',
+    description: 'Ergonomic, silent click, rechargeable mouse for focused study sessions.',
+    price: 45,
+    category: 'Electronics',
+    image: 'https://images.unsplash.com/photo-1527864550417-7fd91fc51a46?auto=format&fit=crop&q=80&w=600',
+    shopId: '1',
+    shopName: 'The Tech Hub',
+    stock: 25,
+    isFeatured: true,
+    createdAt: '2024-03-20T10:00:00Z',
+  },
+  {
+    id: 'p2',
+    name: 'Classic White Sneakers',
+    description: 'Durable and stylish white sneakers perfect for campus walks.',
+    price: 120,
+    category: 'Fashion',
+    image: 'https://images.unsplash.com/photo-1560769629-975ec94e6a86?auto=format&fit=crop&q=80&w=600',
+    shopId: '2',
+    shopName: 'Vintage Kicks',
+    stock: 12,
+    isFeatured: true,
+    createdAt: '2024-03-21T10:00:00Z',
+  },
+  {
+    id: 'p3',
+    name: 'Noise Cancelling Headphones',
+    description: 'Study anywhere with peace. High-fidelity audio and long battery.',
+    price: 250,
+    category: 'Electronics',
+    image: 'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&q=80&w=600',
+    shopId: '1',
+    shopName: 'The Tech Hub',
+    stock: 8,
+    createdAt: '2024-03-22T10:00:00Z',
+  },
+  {
+    id: 'p4',
+    name: 'Premium Notebook Set',
+    description: 'Pack of 3 heavy-duty notebooks with grid paper for engineers.',
+    price: 35,
+    category: 'Education',
+    image: 'https://images.unsplash.com/photo-1531346878377-a5ec20888f23?auto=format&fit=crop&q=80&w=600',
+    shopId: '3',
+    shopName: 'Study Gear',
+    stock: 50,
+    isFeatured: true,
+    createdAt: '2024-03-23T10:00:00Z',
+  }
+];
