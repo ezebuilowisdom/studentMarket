@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
-import { ShoppingCart, User, Search, Store, LogOut, LayoutDashboard, ShieldCheck } from 'lucide-react';
+import { ShoppingCart, User, Search, TrendingUp, LogOut, LayoutDashboard, ShieldCheck } from 'lucide-react';
 
 const Navbar: React.FC = () => {
   const [isLoggedIn, setIsLoggedIn] = useState(false);
@@ -50,8 +50,8 @@ const Navbar: React.FC = () => {
                 <span>Login</span>
               </Link>
               <Link to="/login" className="btn-sell">
-                <Store size={20} />
-                Sell
+                <TrendingUp size={20} />
+                Start Trading
               </Link>
             </>
           ) : (

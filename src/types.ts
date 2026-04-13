@@ -21,6 +21,7 @@ export interface Shop {
   category: string;
   rating: number;
   totalSales: number;
+  isVerified?: boolean;
 }
 
 export interface Order {
@@ -43,6 +44,6 @@ export interface User {
   id: string;
   name: string;
   email: string;
-  role: 'buyer' | 'seller';
+  role: 'buyer' | 'seller' | 'admin';
   shopId?: string;
 }

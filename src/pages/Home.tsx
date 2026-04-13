@@ -2,11 +2,12 @@ import React from 'react';
 import Navbar from '../components/Navbar';
 import { MOCK_PRODUCTS, MOCK_SHOPS } from '../mockData';
 import { ArrowRight, Star, TrendingUp, Clock, Store } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 
 const Home: React.FC = () => {
   const featured = MOCK_PRODUCTS.filter(p => p.isFeatured);
   const recent = MOCK_PRODUCTS;
+  const navigate = useNavigate();
 
   return (
     <div className="home-page">
@@ -20,8 +21,8 @@ const Home: React.FC = () => {
             <h1>The Ultimate Hub for <span className="text-gradient">Student Commerce</span></h1>
             <p>Buy, sell, and trade within your campus community with ease. From gadgets and fashion to study gear and dorm essentials.</p>
             <div className="hero-actions">
-              <button className="btn-primary">Explore Now <ArrowRight size={18}/></button>
-              <button className="btn-secondary">Popular Categories</button>
+              <button className="btn-primary" onClick={() => navigate('/shop')}>Start Trading <ArrowRight size={18}/></button>
+              <button className="btn-secondary" onClick={() => navigate('/categories')}>Browse Categories</button>
             </div>
             <div className="hero-stats">
               <div className="stat-item">
@@ -152,6 +153,24 @@ const Home: React.FC = () => {
         </div>
       </section>
 
+      {/* CTA Section */}
+      <section className="cta-section premium-container animate-fade">
+         <div className="cta-card glass-card">
+            <div className="cta-content">
+               <h2>Ready to Start Trading?</h2>
+               <p>Join the largest student community marketplace and turn your unused items into cash today.</p>
+               <div className="cta-actions">
+                  <Link to="/signup" className="btn-primary">Create Your Shop</Link>
+                  <Link to="/shop" className="btn-secondary">Start Buying</Link>
+               </div>
+            </div>
+            <div className="cta-visual">
+               <div className="cta-blob"></div>
+               <TrendingUp size={120} color="rgba(255,255,255,0.1)"/>
+            </div>
+         </div>
+      </section>
+
       <footer className="footer section-nav">
          <div className="premium-container footer-content">
             <div className="footer-brand">
@@ -240,11 +259,26 @@ const Home: React.FC = () => {
         .footer-links a { text-decoration: none; color: var(--text-muted); transition: color 0.3s ease; }
         .footer-links a:hover { color: var(--primary); }
 
+        .cta-section { margin: 6rem auto 8rem; }
+        .cta-card { background: var(--surface-dark) !important; color: white; padding: 5rem; display: flex; align-items: center; justify-content: space-between; overflow: hidden; position: relative; border: none !important; border-radius: 24px !important; }
+        .cta-content { flex: 1; position: relative; z-index: 2; }
+        .cta-content h2 { font-size: 3.2rem; margin-bottom: 1.5rem; color: white !important; line-height: 1.1; font-family: 'Outfit'; }
+        .cta-content p { font-size: 1.25rem; color: #94a3b8; margin-bottom: 2.5rem; max-width: 500px; }
+        .cta-actions { display: flex; gap: 1.5rem; }
+        .cta-visual { flex: 0.5; display: flex; justify-content: flex-end; position: relative; min-height: 200px; }
+        .cta-blob { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 300px; height: 300px; background: var(--primary); filter: blur(100px); opacity: 0.3; z-index: 1; }
+        .cta-visual svg { position: relative; z-index: 2; }
+
         @media (max-width: 1024px) {
           .hero-content { flex-direction: column; text-align: center; }
           .hero-actions { justify-content: center; }
           .hero-stats { justify-content: center; }
           .hero-viz { justify-content: center; margin-top: 4rem; width: 100%; }
+          .cta-card { flex-direction: column; text-align: center; padding: 4rem 2rem; }
+          .cta-content h2 { font-size: 2.5rem; }
+          .cta-actions { justify-content: center; flex-direction: column; width: 100%; }
+          .cta-actions .btn-primary, .cta-actions .btn-secondary { width: 100%; justify-content: center; }
+          .cta-visual { display: none; }
           .footer-content { grid-template-columns: 1fr; text-align: center; }
           .footer-brand p { margin: 1rem auto; }
           .categories-grid { grid-template-columns: repeat(2, 1fr); }

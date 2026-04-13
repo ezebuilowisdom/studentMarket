@@ -2,7 +2,8 @@ import React, { useState, useEffect } from 'react';
 import { 
   Users, Store, BarChart3, ShieldAlert, 
   Bell, LogOut, CheckCircle, XCircle, 
-  Filter, MoreHorizontal, LayoutDashboard, Database, Activity, Globe, Trash2, Search
+  Filter, MoreHorizontal, LayoutDashboard, Database, Activity, Globe, Trash2, Search,
+  Megaphone, TrendingUp, Mail
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
@@ -12,8 +13,16 @@ const AdminDashboard: React.FC = () => {
   const [activeTab, setActiveTab] = useState<'overview' | 'shops' | 'users' | 'reports'>('overview');
   const [shops, setShops] = useState<Shop[]>([]);
   const [users, setUsers] = useState<User[]>([]);
+  const [reports, setReports] = useState<any[]>([
+    { id: 'REP-8091', type: 'Policy Violation', target: 'Item #P210', reporter: 'user_394a', date: '1 hour ago', status: 'pending' },
+    { id: 'REP-8092', type: 'Fraud Alert', target: 'Shop ID #S5', reporter: 'System AI', date: '3 hours ago', status: 'pending' }
+  ]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
+  const [roleFilter, setRoleFilter] = useState<'all' | 'buyer' | 'seller' | 'admin'>('all');
+  const [totalRevenue, setTotalRevenue] = useState(0);
+  const [broadcastMessage, setBroadcastMessage] = useState('');
+  const [isBroadcasting, setIsBroadcasting] = useState(false);
   
   const navigate = useNavigate();
 
@@ -38,11 +47,31 @@ const AdminDashboard: React.FC = () => {
 
       setShops(shopsData as unknown as Shop[]);
       setUsers(usersData as unknown as User[]);
+      
+      // Calculate real total revenue
+      const total = (shopsData || []).reduce((acc: number, shopValue: any) => acc + (shopValue.totalSales || 0), 0);
+      setTotalRevenue(total);
     } catch (err) {
       console.error("Error fetching admin data", err);
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleToggleShopStatus = async (id: string, currentVerified: boolean) => {
+    try {
+      // In a real app: await supabase.from('shops').update({ isVerified: !currentVerified }).eq('id', id);
+      setShops(prevShops => prevShops.map(s => 
+        s.id === id ? { ...s, isVerified: !currentVerified } : s
+      ));
+    } catch (err: any) {
+      alert(err.message || 'Error updating shop status');
+    }
+  };
+
+  const handleResolveReport = (id: string) => {
+    setReports(prev => prev.filter(r => r.id !== id));
+    alert(`Report ${id} resolved.`);
   };
 
   const handleDeleteUser = async (id: string) => {
@@ -51,11 +80,22 @@ const AdminDashboard: React.FC = () => {
     try {
       const { error } = await supabase.from('users').delete().eq('id', id);
       if (error) throw error;
-      setUsers(users.filter(u => u.id !== id));
+      setUsers(prev => prev.filter(u => u.id !== id));
       alert("User deleted successfully.");
     } catch (err: any) {
       alert(err.message || 'Error deleting user');
     }
+  };
+
+  const handleSendBroadcast = () => {
+    if (!broadcastMessage.trim()) return;
+    setIsBroadcasting(true);
+    // Simulate API call
+    setTimeout(() => {
+      alert('System Broadcast Sent: ' + broadcastMessage);
+      setBroadcastMessage('');
+      setIsBroadcasting(false);
+    }, 1000);
   };
 
   const handleLogout = () => {
@@ -65,14 +105,23 @@ const AdminDashboard: React.FC = () => {
   };
 
   const adminStats = [
-    { label: 'Total Revenue', value: '$12,450', icon: <BarChart3/>, color: '#6366f1' },
+    { label: 'Platform Revenue', value: `${totalRevenue.toLocaleString()} GHS`, icon: <BarChart3/>, color: '#6366f1' },
     { label: 'Active Shops', value: shops.length.toString(), icon: <Store/>, color: '#10b981' },
     { label: 'Total Users', value: users.length.toString(), icon: <Users/>, color: '#f59e0b' },
-    { label: 'Active Reports', value: '2', icon: <ShieldAlert/>, color: '#ef4444' }
+    { label: 'Audit Reports', value: reports.length.toString(), icon: <ShieldAlert/>, color: '#ef4444' }
   ];
 
-  const filteredUsers = users.filter(u => u.name.toLowerCase().includes(searchQuery.toLowerCase()) || u.email.toLowerCase().includes(searchQuery.toLowerCase()));
-  const filteredShops = shops.filter(s => s.name.toLowerCase().includes(searchQuery.toLowerCase()) || s.category.toLowerCase().includes(searchQuery.toLowerCase()));
+  const filteredUsers = users.filter(u => {
+    const matchesSearch = u.name.toLowerCase().includes(searchQuery.toLowerCase()) || 
+                          u.email.toLowerCase().includes(searchQuery.toLowerCase());
+    const matchesRole = roleFilter === 'all' || u.role === roleFilter;
+    return matchesSearch && matchesRole;
+  });
+  
+  const filteredShops = shops.filter(s => 
+    s.name.toLowerCase().includes(searchQuery.toLowerCase()) || 
+    s.category.toLowerCase().includes(searchQuery.toLowerCase())
+  );
 
   return (
     <div className="admin-container">
@@ -96,7 +145,7 @@ const AdminDashboard: React.FC = () => {
           </button>
           <div className="nav-spacer"></div>
           <button onClick={() => navigate('/')}>
-             <Globe size={20}/> Public Site
+            <Globe size={20}/> Public Site
           </button>
           <button className="btn-logout" onClick={handleLogout}>
             <LogOut size={20}/> Exit Terminal
@@ -133,7 +182,7 @@ const AdminDashboard: React.FC = () => {
                <div className="stats-grid">
                   {adminStats.map((s, i) => (
                     <div key={i} className="stat-card admin-stat-card glass-card">
-                       <div className="stat-icon" style={{background: \`\${s.color}15\`, color: s.color}}>{s.icon}</div>
+                       <div className="stat-icon" style={{background: `${s.color}15`, color: s.color}}>{s.icon}</div>
                        <div className="stat-data">
                          <span className="stat-label">{s.label}</span>
                          <span className="stat-value">{loading ? '...' : s.value}</span>
@@ -144,35 +193,52 @@ const AdminDashboard: React.FC = () => {
 
                <div className="admin-grid-layout">
                   <div className="main-chart-card glass-card">
-                     <h3>Platform Growth (Weekly)</h3>
-                     <div className="viz-placeholder-admin">
-                        {/* Custom CSS Chart rendering */}
-                        <div className="css-chart">
-                           <div className="bar" style={{height: '30%'}}></div>
-                           <div className="bar" style={{height: '50%'}}></div>
-                           <div className="bar" style={{height: '40%'}}></div>
-                           <div className="bar" style={{height: '80%'}}></div>
-                           <div className="bar" style={{height: '60%'}}></div>
-                           <div className="bar" style={{height: '90%'}}></div>
-                           <div className="bar" style={{height: '75%', background: '#10b981'}}></div>
+                     <div className="card-header-flex">
+                        <h3>Platform Growth (Weekly)</h3>
+                        <div className="growth-indicator positive">
+                           <TrendingUp size={16}/> +12.5%
                         </div>
                      </div>
+                     <div className="viz-placeholder-admin">
+                        {[40, 65, 45, 90, 75, 85, 95].map((h, i) => (
+                          <div key={i} className="bar-container">
+                            <div className="bar" style={{height: `${h}%`, background: i === 6 ? 'var(--primary)' : 'rgba(255,255,255,0.15)'}}>
+                               <span className="bar-tooltip">GHS {(h * 120).toLocaleString()}</span>
+                            </div>
+                            <span className="bar-label">{['M','T','W','T','F','S','S'][i]}</span>
+                          </div>
+                        ))}
+                     </div>
                   </div>
-                  <div className="recent-activity glass-card">
-                     <h3>Live System Feed</h3>
-                     <div className="activity-list">
-                        <div className="activity-item">
-                           <div className="a-icon green"><CheckCircle size={14}/></div>
-                           <div className="a-text">
-                              <strong>DB Synchronized</strong>
-                              <span>{users.length} users and {shops.length} shops loaded.</span>
+
+                  <div className="side-feed glass-card">
+                     <div className="card-header-flex">
+                        <h3>System Broadcast</h3>
+                        <Megaphone size={18} color="#6366f1"/>
+                     </div>
+                     <div className="broadcast-tool">
+                        <textarea 
+                          placeholder="Type system-wide announcement..." 
+                          value={broadcastMessage}
+                          onChange={(e) => setBroadcastMessage(e.target.value)}
+                        />
+                        <button className="btn-primary btn-sm" onClick={handleSendBroadcast} disabled={isBroadcasting}>
+                          {isBroadcasting ? 'Sending...' : 'Transmit Alert'}
+                        </button>
+                     </div>
+                     <div className="mini-feed">
+                        <div className="feed-item-mini">
+                           <div className="feed-icon"><ShieldAlert size={14}/></div>
+                           <div className="feed-text">
+                              <strong>Downtime Scheduled</strong>
+                              <span>Sunday, 2:00 AM UTC</span>
                            </div>
                         </div>
-                        <div className="activity-item">
-                           <div className="a-icon red"><XCircle size={14}/></div>
-                           <div className="a-text">
-                              <strong>Security Alert</strong>
-                              <span>Multiple failed logins from IP 192.168.x.x</span>
+                        <div className="feed-item-mini">
+                           <div className="feed-icon"><BarChart3 size={14}/></div>
+                           <div className="feed-text">
+                              <strong>Monthly Report Ready</strong>
+                              <span>March Performance Summary</span>
                            </div>
                         </div>
                      </div>
@@ -186,7 +252,7 @@ const AdminDashboard: React.FC = () => {
                 <div className="page-header-actions">
                   <div>
                     <h1>Merchant Management</h1>
-                    <p>Review and verify all student-run businesses.</p>
+                    <p>Review and verify student-run businesses.</p>
                   </div>
                   <div className="filter-controls" style={{display: 'flex', gap: '1rem'}}>
                      <div className="search-bar-admin glass-card">
@@ -224,9 +290,22 @@ const AdminDashboard: React.FC = () => {
                               </td>
                               <td style={{opacity: 0.7, fontSize: '0.8rem'}}>{shop.ownerId}</td>
                               <td>{shop.category}</td>
-                              <td><span className="badge badge-new">Verified</span></td>
-                              <td>{shop.totalSales} GHS</td>
-                              <td><button className="icon-btn-sm" title="Options"><MoreHorizontal size={18}/></button></td>
+                              <td>
+                                <span 
+                                  className={`badge ${shop.isVerified === false ? 'badge-pending' : 'badge-new'}`} 
+                                  style={{cursor: 'pointer'}} 
+                                  onClick={() => handleToggleShopStatus(shop.id, shop.isVerified || false)}
+                                >
+                                  {shop.isVerified === false ? 'Pending' : 'Verified'}
+                                </span>
+                              </td>
+                              <td>{shop.totalSales.toLocaleString()} GHS</td>
+                              <td className="actions-cell">
+                                <button className="icon-btn-sm" title="Verification Toggle" onClick={() => handleToggleShopStatus(shop.id, shop.isVerified || false)}>
+                                   <CheckCircle size={18} color={shop.isVerified ? '#10b981' : '#94a3b8'}/>
+                                </button>
+                                <button className="icon-btn-sm" title="Options"><MoreHorizontal size={18}/></button>
+                              </td>
                             </tr>
                           ))}
                           {filteredShops.length === 0 && (
@@ -241,17 +320,26 @@ const AdminDashboard: React.FC = () => {
 
           {activeTab === 'users' && (
              <div className="admin-users-view animate-fade">
-                <div className="page-header-actions">
-                  <div>
+                <div className="directory-header">
+                  <div className="page-header">
                     <h1>User Repository</h1>
-                    <p>Complete directory of all registered students (Buyers & Sellers).</p>
+                    <p>Complete directory of all registered students.</p>
                   </div>
-                  <div className="filter-controls" style={{display: 'flex', gap: '1rem'}}>
+                  <div className="directory-filters">
+                     <div className="filter-group">
+                        <Filter size={18}/>
+                        <select value={roleFilter} onChange={(e) => setRoleFilter(e.target.value as any)}>
+                           <option value="all">All Roles</option>
+                           <option value="buyer">Buyers</option>
+                           <option value="seller">Sellers</option>
+                           <option value="admin">Admins</option>
+                        </select>
+                     </div>
                      <div className="search-bar-admin glass-card">
                         <Search size={18}/>
                         <input 
                            type="text" 
-                           placeholder="Search users by name or email..." 
+                           placeholder="Search users..." 
                            value={searchQuery}
                            onChange={e => setSearchQuery(e.target.value)}
                         />
@@ -277,7 +365,10 @@ const AdminDashboard: React.FC = () => {
                               <td><strong>{user.name}</strong></td>
                               <td>{user.email}</td>
                               <td>
-                                <span className={\`badge \${user.role === 'admin' ? 'badge-featured' : user.role === 'seller' ? 'badge-new' : ''}\`} style={{background: user.role === 'buyer' ? '#f1f5f9' : undefined, color: user.role === 'buyer' ? '#475569' : undefined}}>
+                                <span className={`badge ${user.role === 'admin' ? 'badge-featured' : user.role === 'seller' ? 'badge-new' : ''}`} style={{
+                                  background: user.role === 'buyer' ? 'rgba(241, 245, 249, 0.1)' : undefined, 
+                                  color: user.role === 'buyer' ? '#94a3b8' : undefined
+                                }}>
                                    {user.role.toUpperCase()}
                                 </span>
                               </td>
@@ -318,22 +409,34 @@ const AdminDashboard: React.FC = () => {
                         </tr>
                       </thead>
                       <tbody>
-                        <tr>
-                          <td>#REP-8091</td>
-                          <td><span style={{background: 'rgba(239, 68, 68, 0.1)', color: '#ef4444', padding: '0.3rem 0.8rem', borderRadius: '99px', fontSize: '0.75rem', fontWeight: 700}}>Policy Violation</span></td>
-                          <td>Item #P210</td>
-                          <td>user_394a</td>
-                          <td>1 hour ago</td>
-                          <td><button className="btn-secondary" style={{padding: '0.4rem 1rem'}}>Review</button></td>
-                        </tr>
-                        <tr>
-                          <td>#REP-8092</td>
-                          <td><span style={{background: 'rgba(245, 158, 11, 0.1)', color: '#f59e0b', padding: '0.3rem 0.8rem', borderRadius: '99px', fontSize: '0.75rem', fontWeight: 700}}>Fraud Alert</span></td>
-                          <td>Shop ID #S5</td>
-                          <td>System AI</td>
-                          <td>3 hours ago</td>
-                          <td><button className="btn-secondary" style={{padding: '0.4rem 1rem'}}>Review</button></td>
-                        </tr>
+                        {reports.map((report) => (
+                          <tr key={report.id}>
+                            <td>{report.id}</td>
+                            <td>
+                              <span style={{
+                                background: report.type === 'Policy Violation' ? 'rgba(239, 68, 68, 0.1)' : 'rgba(245, 158, 11, 0.1)', 
+                                color: report.type === 'Policy Violation' ? '#ef4444' : '#f59e0b', 
+                              }}>
+                                {report.type}
+                              </span>
+                            </td>
+                            <td>{report.target}</td>
+                            <td>{report.reporter}</td>
+                            <td>{report.date}</td>
+                            <td>
+                              <button 
+                                className="btn-secondary" 
+                                style={{padding: '0.4rem 1rem'}}
+                                onClick={() => handleResolveReport(report.id)}
+                              >
+                                Resolve
+                              </button>
+                            </td>
+                          </tr>
+                        ))}
+                        {reports.length === 0 && (
+                          <tr><td colSpan={6} style={{textAlign: 'center', padding: '2rem'}}>No active reports. System clear.</td></tr>
+                        )}
                       </tbody>
                    </table>
                 </div>
@@ -344,110 +447,74 @@ const AdminDashboard: React.FC = () => {
 
       <style>{`
         .admin-container { display: flex; min-height: 100vh; background: #0f172a; color: #f8fafc; font-family: 'Inter', sans-serif; }
-        
-        /* Fixed Sidebar Styling */
-        .admin-sidebar { 
-          background: #1e293b; 
-          border-right: 1px solid #334155; 
-          width: 260px; 
-          position: fixed; 
-          height: 100vh; 
-          display: flex; 
-          flex-direction: column; 
-          z-index: 100;
-        }
+        .admin-sidebar { background: #1e293b; border-right: 1px solid #334155; width: 260px; position: fixed; height: 100vh; display: flex; flex-direction: column; z-index: 100; }
         .sidebar-brand { padding: 2rem 1.5rem; border-bottom: 1px solid #334155; }
         .sidebar-brand .logo { font-size: 1.5rem; font-weight: 800; font-family: 'Outfit'; color: white; display: flex; flex-direction: column; }
-        
         .sidebar-nav { display: flex; flex-direction: column; padding: 1.5rem 1rem; gap: 0.5rem; flex: 1; }
-        .sidebar-nav button { 
-          display: flex; align-items: center; gap: 1rem; padding: 0.85rem 1.25rem; 
-          background: transparent; border: none; color: #94a3b8; font-family: 'Inter'; 
-          font-weight: 500; cursor: pointer; border-radius: 12px; transition: all 0.3s ease; text-align: left; 
-        }
+        .sidebar-nav button { display: flex; align-items: center; gap: 1rem; padding: 0.85rem 1.25rem; background: transparent; border: none; color: #94a3b8; font-family: 'Inter'; font-weight: 500; cursor: pointer; border-radius: 12px; transition: all 0.3s ease; text-align: left; width: 100%; }
         .sidebar-nav button:hover { background: rgba(255, 255, 255, 0.05); color: white; }
         .sidebar-nav button.active { background: #6366f1 !important; color: white; box-shadow: 0 4px 15px rgba(99, 102, 241, 0.3); font-weight: 600; }
         .nav-spacer { flex: 1; }
         .btn-logout { margin-top: auto; color: #ef4444 !important; font-weight: 600 !important; }
-        .btn-logout:hover { background: rgba(239, 68, 68, 0.1) !important; color: #ef4444 !important; }
-
         .admin-badge { font-size: 0.65rem; background: #ef4444; padding: 0.15rem 0.5rem; border-radius: 4px; text-transform: uppercase; font-weight: 800; margin-top: 5px; width: fit-content; }
-        
-        /* Main Content Styling */
         .admin-main { flex: 1; margin-left: 260px; padding: 2rem 3rem; background: radial-gradient(at top left, #1e293b, #0f172a); min-height: 100vh; }
         .admin-header { background: rgba(30, 41, 59, 0.7); border-color: #334155; padding: 1rem 2rem; color: white; display: flex; justify-content: space-between; align-items: center; border-radius: 16px; margin-bottom: 2rem; }
-        
         .system-status { display: flex; align-items: center; gap: 0.75rem; font-size: 0.9rem; color: #94a3b8; }
-        .status-dot { background: #10b981; border-radius: 50%; }
-        .status-dot.online { width: 10px; height: 10px; box-shadow: 0 0 10px #10b981; }
-        
+        .status-dot { background: #10b981; border-radius: 50%; width: 10px; height: 10px; box-shadow: 0 0 10px #10b981; }
         .header-actions { display: flex; align-items: center; gap: 1rem; }
         .icon-btn-db { background: transparent; color: #94a3b8; border: none; cursor: pointer; border-radius: 8px; padding: 8px; transition: all 0.2s; display: flex; align-items: center; justify-content: center; }
         .icon-btn-db:hover { background: rgba(255, 255, 255, 0.1); color: white; }
-        .admin-profile { display: flex; align-items: center; gap: 1rem; padding-left: 1.5rem; border-left: 1px solid #334155;  }
-        .avatar-admin { width: 36px; height: 36px; background: var(--primary); border-radius: 10px; display: flex; align-items: center; justify-content: center; font-weight: 800; color: white; }
-
+        .admin-profile { display: flex; align-items: center; gap: 1rem; padding-left: 1.5rem; border-left: 1px solid #334155; }
+        .avatar-admin { width: 36px; height: 36px; background: #6366f1; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-weight: 800; color: white; }
         .admin-stat-card { background: rgba(30, 41, 59, 0.6) !important; border-color: #334155 !important; }
         .admin-stat-card .stat-value { color: white; }
-        
         .admin-grid-layout { display: grid; grid-template-columns: 2fr 1fr; gap: 1.5rem; margin-top: 2rem; }
-        
-        /* CSS Chart for Dashboard */
         .viz-placeholder-admin { padding: 2rem; border-radius: 16px; border: 1px solid #334155; display: flex; align-items: flex-end; justify-content: center; margin-top: 1rem; width: 100%; height: 260px; box-shadow: inset 0 0 40px rgba(0,0,0,0.5); }
-        .css-chart { display: flex; align-items: flex-end; gap: 20px; width: 100%; height: 100%; justify-content: center; }
-        .css-chart .bar { width: 40px; background: var(--primary); border-radius: 6px 6px 0 0; transition: height 1s ease-out; opacity: 0.8; }
-        .css-chart .bar:hover { opacity: 1; transform: scaleY(1.02); filter: brightness(1.2); cursor: crosshair; }
-
-        .recent-activity { padding: 1.5rem; border-radius: 16px; border-color: #334155 !important; background: rgba(30, 41, 59, 0.6) !important; }
         .main-chart-card { padding: 1.5rem; border-radius: 16px; border-color: #334155 !important; background: rgba(30, 41, 59, 0.6) !important; }
+        .card-header-flex { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; }
+        .growth-indicator { display: flex; align-items: center; gap: 0.25rem; font-size: 0.85rem; font-weight: 700; padding: 0.2rem 0.5rem; border-radius: 6px; }
+        .growth-indicator.positive { color: #10b981; background: rgba(16, 185, 129, 0.1); }
         
-        .activity-list { margin-top: 1rem; }
-        .activity-item { display: flex; align-items: flex-start; gap: 1rem; border-bottom: 1px solid #334155; padding: 1.25rem 0; }
-        .activity-item:last-child { border-bottom: none; padding-bottom: 0; }
-        .a-icon { padding: 0.5rem; border-radius: 10px; display: flex; align-items: center; justify-content: center; }
-        .a-icon.green { background: rgba(16, 185, 129, 0.15); color: #10b981; }
-        .a-icon.red { background: rgba(239, 68, 68, 0.15); color: #ef4444; }
-        .a-text strong { display: block; font-size: 0.95rem; color: #e2e8f0; margin-bottom: 0.2rem; }
-        .a-text span { font-size: 0.85rem; color: #94a3b8; }
+        .viz-placeholder-admin { display: flex; align-items: flex-end; justify-content: space-between; gap: 0.75rem; height: 160px; padding-top: 2rem; }
+        .bar-container { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 0.75rem; height: 100%; }
+        .bar { width: 100%; border-radius: 6px 6px 2px 2px; position: relative; transition: all 0.3s; cursor: pointer; }
+        .bar:hover { filter: brightness(1.2); }
+        .bar-tooltip { position: absolute; top: -30px; left: 50%; transform: translateX(-50%); background: #1e293b; color: white; padding: 0.25rem 0.5rem; border-radius: 4px; font-size: 0.7rem; white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity 0.2s; }
+        .bar:hover .bar-tooltip { opacity: 1; }
+        .bar-label { font-size: 0.7rem; color: #64748b; font-weight: 700; }
 
-        .page-header { margin-bottom: 2rem; }
-        .page-header h1 { font-size: 2rem; margin-bottom: 0.5rem; color: #f8fafc; font-family: 'Outfit'; }
-        .page-header p { color: #94a3b8; font-size: 1.05rem; }
-        
-        .page-header-actions { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 2rem; }
-        .page-header-actions h1 { font-size: 2rem; margin-bottom: 0.5rem; color: #f8fafc; font-family: 'Outfit'; }
-        .page-header-actions p { color: #94a3b8; font-size: 1.05rem; }
-        
-        /* Search Bar styling */
-        .search-bar-admin { display: flex; align-items: center; gap: 0.5rem; padding: 0.5rem 1rem; border-radius: 12px; background: rgba(15, 23, 42, 0.6); border: 1px solid #334155; min-width: 300px; }
-        .search-bar-admin input { background: transparent; border: none; outline: none; color: white; width: 100%; font-size: 0.95rem; }
-        .search-bar-admin input::placeholder { color: #64748b; }
-        .search-bar-admin svg { color: #64748b; }
+        .side-feed { padding: 1.5rem; border-radius: 16px; border-color: #334155 !important; background: rgba(30, 41, 59, 0.6) !important; }
+        .broadcast-tool { margin-bottom: 1.5rem; display: flex; flex-direction: column; gap: 0.75rem; }
+        .broadcast-tool textarea { width: 100%; min-height: 80px; background: rgba(0,0,0,0.2); border: 1px solid #334155; border-radius: 8px; padding: 0.75rem; color: white; resize: none; font-size: 0.85rem; outline: none; transition: border-color 0.3s; }
+        .broadcast-tool textarea:focus { border-color: var(--primary); }
+        .btn-sm { padding: 0.5rem 1rem; font-size: 0.8rem; }
 
-        .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.5rem; }
-        .stat-card { padding: 1.5rem; display: flex; align-items: center; gap: 1.5rem; border-radius: 16px; border: 1px solid #334155; }
-        .stat-icon { width: 60px; height: 60px; border-radius: 16px; display: flex; align-items: center; justify-content: center; }
-        .stat-icon svg { width: 28px; height: 28px; }
-        .stat-data { display: flex; flex-direction: column; }
-        .stat-label { color: #94a3b8; font-size: 0.9rem; font-weight: 500; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 0.3rem; }
-        .stat-value { font-size: 1.8rem; font-weight: 800; font-family: 'Outfit'; }
+        .mini-feed { display: flex; flex-direction: column; gap: 1rem; border-top: 1px solid #334155; padding-top: 1rem; }
+        .feed-item-mini { display: flex; gap: 0.75rem; align-items: center; }
+        .feed-icon { width: 28px; height: 28px; background: rgba(255,255,255,0.05); border-radius: 6px; display: flex; align-items: center; justify-content: center; color: #94a3b8; }
+        .feed-text { display: flex; flex-direction: column; }
+        .feed-text strong { font-size: 0.8rem; }
+        .feed-text span { font-size: 0.7rem; color: #64748b; }
+
+        .directory-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem; }
+        .directory-filters { display: flex; gap: 1rem; }
+        .filter-group { display: flex; align-items: center; gap: 0.5rem; background: rgba(0,0,0,0.2); border: 1px solid #334155; padding: 0.5rem 0.75rem; border-radius: 8px; color: #94a3b8; }
+        .filter-group select { background: transparent; border: none; color: white; outline: none; font-size: 0.85rem; font-weight: 600; cursor: pointer; }
+        .filter-group select option { background: #1e293b; }
 
         .table-container { overflow-x: auto; border-radius: 16px; overflow: hidden; border: 1px solid #334155; background: rgba(30, 41, 59, 0.4) !important; }
         .db-table { width: 100%; border-collapse: collapse; text-align: left; }
-        .db-table th { color: #94a3b8; border-bottom: 1px solid #334155; padding: 1.25rem 1.5rem; font-weight: 600; background: rgba(30, 41, 59, 0.8); text-transform: uppercase; font-size: 0.8rem; letter-spacing: 0.5px; }
+        .db-table th { color: #94a3b8; border-bottom: 1px solid #334155; padding: 1.25rem 1.5rem; font-weight: 600; background: rgba(30, 41, 59, 0.8); text-transform: uppercase; font-size: 0.75rem; letter-spacing: 0.5px; }
         .db-table td { color: #cbd5e1; border-bottom: 1px solid #334155; padding: 1.25rem 1.5rem; font-size: 0.95rem; }
-        .db-table tr:last-child td { border-bottom: none; }
-        .db-table tr:hover td { background: rgba(255, 255, 255, 0.02); }
         .shop-cell { display: flex; align-items: center; gap: 1rem; }
         .shop-cell img { width: 44px; height: 44px; border-radius: 10px; object-fit: cover; }
-        .shop-cell strong { font-weight: 600; color: #f8fafc; }
-        
-        .loading-state { text-align: center; padding: 4rem; color: #94a3b8; font-size: 1.1rem; border-radius: 16px; border: 1px dashed #334155; }
-        
         .btn-secondary { background: rgba(255, 255, 255, 0.1); color: white; border: 1px solid rgba(255, 255, 255, 0.2); padding: 0.6rem 1.2rem; border-radius: 8px; font-weight: 500; cursor: pointer; transition: all 0.2s; display: inline-flex; align-items: center; gap: 0.5rem; }
-        .btn-secondary:hover:not(:disabled) { background: rgba(255, 255, 255, 0.15); border-color: rgba(255, 255, 255, 0.3); }
-        .btn-secondary:disabled { opacity: 0.5; cursor: not-allowed; }
-        
+        .loading-state { text-align: center; padding: 4rem; color: #94a3b8; border: 1px dashed #334155; border-radius: 16px; }
+        .badge { padding: 0.3rem 0.8rem; border-radius: 99px; font-size: 0.75rem; font-weight: 700; text-transform: uppercase; }
+        .badge-new { background: rgba(16, 185, 129, 0.1); color: #10b981; }
+        .badge-pending { background: rgba(245, 158, 11, 0.1); color: #f59e0b; }
+        .badge-featured { background: rgba(99, 102, 241, 0.1); color: #6366f1; }
+        .actions-cell { display: flex; gap: 0.5rem; }
         .icon-btn-sm { background: transparent; border: none; color: #94a3b8; cursor: pointer; padding: 6px; border-radius: 6px; transition: all 0.2s; display: inline-flex; }
         .icon-btn-sm:hover { background: rgba(255, 255, 255, 0.1); color: white; }
       `}</style>
